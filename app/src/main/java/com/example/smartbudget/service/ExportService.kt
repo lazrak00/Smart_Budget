@@ -20,23 +20,25 @@ class ExportService : Service() {
         return binder
     }
 
-    fun exporter(lignes: List<String>, onProgression: (Int) -> Unit, onFini: (String) -> Unit) {
+    fun exporterCsv(lignes: List<String>, onProgression: (Int) -> Unit, onFini: (String) -> Unit) {
         val handler = Handler(Looper.getMainLooper())
 
         Thread {
-            val fichier = File(getExternalFilesDir(null), "smartbudget_export.csv")
-            val writer = fichier.bufferedWriter()
-
-            for (i in lignes.indices) {
-                writer.write(lignes[i])
-                writer.newLine()
-                val pourcentage = (i + 1) * 100 / lignes.size
-                handler.post { onProgression(pourcentage) }
-                Thread.sleep(40)
+            try {
+                val fichier = File(getExternalFilesDir(null), "smartbudget_operations.csv")
+                val writer = fichier.bufferedWriter()
+                for (i in lignes.indices) {
+                    writer.write(lignes[i])
+                    writer.newLine()
+                    val pourcentage = (i + 1) * 100 / lignes.size
+                    handler.post { onProgression(pourcentage) }
+                    Thread.sleep(40)
+                }
+                writer.close()
+                handler.post { onFini("CSV enregistré : " + fichier.absolutePath) }
+            } catch (e: Exception) {
+                handler.post { onFini("Échec de l'export : " + e.message) }
             }
-
-            writer.close()
-            handler.post { onFini(fichier.absolutePath) }
         }.start()
     }
 }

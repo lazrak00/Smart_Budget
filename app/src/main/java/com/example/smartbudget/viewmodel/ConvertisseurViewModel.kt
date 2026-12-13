@@ -6,28 +6,29 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.smartbudget.data.Repository
+import com.example.smartbudget.data.Conversion
+import com.example.smartbudget.data.ConversionDbHelper
+import com.example.smartbudget.data.RetrofitClient
+import com.example.smartbudget.lireMontant
 import kotlinx.coroutines.launch
 
 class ConvertisseurViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repo = Repository(application)
+    private val dbHelper = ConversionDbHelper(application)
 
-    var resultat by mutableStateOf<Double?>(null)
-    var taux by mutableStateOf(0.0)
-    var dateTaux by mutableStateOf("")
+    var resultat by mutableStateOf<Conversion?>(null)
     var erreur by mutableStateOf("")
     var chargement by mutableStateOf(false)
-    var historique by mutableStateOf(repo.getConversions())
+    var historique by mutableStateOf(dbHelper.obtenirConversions())
 
-    fun convertir(montantTexte: String, de: String, vers: String) {
-        val montant = montantTexte.replace(",", ".").toDoubleOrNull()
+    fun convertir(de: String, vers: String, montantTexte: String) {
+        val montant = lireMontant(montantTexte)
         if (montant == null || montant <= 0) {
-            erreur = "Entrez un montant valide"
+            erreur = "Entrez un montant valide."
             return
         }
         if (de == vers) {
-            erreur = "Choisissez deux devises différentes"
+            erreur = "Choisissez deux devises différentes."
             return
         }
 
@@ -35,12 +36,11 @@ class ConvertisseurViewModel(application: Application) : AndroidViewModel(applic
         chargement = true
         viewModelScope.launch {
             try {
-                val reponse = repo.getTaux(de, vers)
-                taux = reponse.rate
-                dateTaux = reponse.date
-                resultat = montant * reponse.rate
-                repo.ajouterConversion(de, vers, montant, montant * reponse.rate, reponse.rate)
-                historique = repo.getConversions()
+                val reponse = RetrofitClient.api.obtenirTaux(de, vers)
+                val converti = montant * reponse.rate
+                resultat = Conversion(0, de, vers, montant, converti, reponse.rate, System.currentTimeMillis())
+                dbHelper.insererConversion(de, vers, montant, converti, reponse.rate)
+                historique = dbHelper.obtenirConversions()
             } catch (e: Exception) {
                 erreur = "Impossible de récupérer le taux. Vérifiez votre connexion internet."
             }
@@ -49,7 +49,7 @@ class ConvertisseurViewModel(application: Application) : AndroidViewModel(applic
     }
 
     fun effacerHistorique() {
-        repo.effacerConversions()
-        historique = repo.getConversions()
+        dbHelper.toutSupprimer()
+        historique = dbHelper.obtenirConversions()
     }
 }

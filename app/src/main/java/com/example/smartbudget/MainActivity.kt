@@ -7,14 +7,13 @@ import android.content.ServiceConnection
 import android.graphics.Color
 import android.os.Bundle
 import android.os.IBinder
-import android.widget.Toast
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.fragment.app.FragmentActivity
 import com.example.smartbudget.service.ExportService
-import com.example.smartbudget.ui.App
-import com.example.smartbudget.ui.theme.SmartBudgetTheme
+import com.example.smartbudget.ui.NavigationApp
+import com.example.smartbudget.ui.SmartBudgetTheme
 
 class MainActivity : FragmentActivity() {
 
@@ -39,12 +38,12 @@ class MainActivity : FragmentActivity() {
         )
         setContent {
             SmartBudgetTheme {
-                App(onExporter = { lignes, onProgression, onFini ->
+                NavigationApp(onExporter = { lignes, onProgression, onFini ->
                     val service = exportService
                     if (service != null) {
-                        service.exporter(lignes, onProgression, onFini)
+                        service.exporterCsv(lignes, onProgression, onFini)
                     } else {
-                        Toast.makeText(this, "Service d'export non disponible", Toast.LENGTH_SHORT).show()
+                        onFini("Le service d'export n'est pas connecté.")
                     }
                 })
             }

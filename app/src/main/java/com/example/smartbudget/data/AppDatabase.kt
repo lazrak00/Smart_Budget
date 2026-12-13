@@ -18,17 +18,16 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun budgetDao(): BudgetDao
 
     companion object {
-        private var instance: AppDatabase? = null
+        @Volatile
+        private var INSTANCE: AppDatabase? = null
 
-        fun getDatabase(context: Context): AppDatabase {
-            if (instance == null) {
-                instance = Room.databaseBuilder(
+        fun getInstance(context: Context): AppDatabase =
+            INSTANCE ?: synchronized(this) {
+                INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
-                    "smartbudget.db"
-                ).build()
+                    "budget.db"
+                ).build().also { INSTANCE = it }
             }
-            return instance!!
-        }
     }
 }
