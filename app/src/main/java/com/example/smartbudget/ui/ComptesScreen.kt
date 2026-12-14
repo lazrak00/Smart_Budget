@@ -17,6 +17,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,10 +27,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.smartbudget.data.Compte
+import com.example.smartbudget.data.CompteAvecOperations
 import com.example.smartbudget.formatMontant
 import com.example.smartbudget.lireMontant
 import com.example.smartbudget.typesCompte
 import com.example.smartbudget.viewmodel.CompteViewModel
+import kotlinx.coroutines.delay
 
 @Composable
 fun ComptesScreen() {
@@ -38,6 +41,14 @@ fun ComptesScreen() {
 
     var afficherDialogue by remember { mutableStateOf(false) }
     var enModification by remember { mutableStateOf<Compte?>(null) }
+    var aSupprimer by remember { mutableStateOf<CompteAvecOperations?>(null) }
+
+    LaunchedEffect(vm.message) {
+        if (vm.message.isNotBlank()) {
+            delay(3000)
+            vm.message = ""
+        }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -56,7 +67,12 @@ fun ComptesScreen() {
             }
         }
         if (vm.message.isNotBlank()) {
-            item { Text(vm.message, color = MaterialTheme.colorScheme.error) }
+            item {
+                Text(
+                    vm.message,
+                    color = if (vm.estErreur) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                )
+            }
         }
         if (comptes.isEmpty()) {
             item { Text("Aucun compte. Ajoutez votre premier compte.") }
@@ -77,13 +93,33 @@ fun ComptesScreen() {
                         }) {
                             Text("Modifier")
                         }
-                        TextButton(onClick = { vm.supprimer(ligne) }) {
+                        TextButton(onClick = { aSupprimer = ligne }) {
                             Text("Supprimer")
                         }
                     }
                 }
             }
         }
+    }
+
+    val ligneASupprimer = aSupprimer
+    if (ligneASupprimer != null) {
+        AlertDialog(
+            onDismissRequest = { aSupprimer = null },
+            title = { Text("Supprimer le compte ?") },
+            text = { Text("Voulez-vous vraiment supprimer le compte « " + ligneASupprimer.compte.nom + " » ?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.supprimer(ligneASupprimer)
+                    aSupprimer = null
+                }) {
+                    Text("Supprimer")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { aSupprimer = null }) { Text("Annuler") }
+            }
+        )
     }
 
     if (afficherDialogue) {
@@ -104,6 +140,7 @@ fun DialogueCompte(compte: Compte?, onFermer: () -> Unit, onEnregistrer: (String
     var nom by remember { mutableStateOf(compte?.nom ?: "") }
     var type by remember { mutableStateOf(compte?.type ?: "Banque") }
     var montant by remember { mutableStateOf(if (compte == null) "" else compte.soldeInitial.toString()) }
+    var erreur by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onFermer,
@@ -118,12 +155,19 @@ fun DialogueCompte(compte: Compte?, onFermer: () -> Unit, onEnregistrer: (String
                         FilterChip(selected = type == t, onClick = { type = t }, label = { Text(t) })
                     }
                 }
+                if (erreur.isNotBlank()) {
+                    Text(erreur, color = MaterialTheme.colorScheme.error)
+                }
             }
         },
         confirmButton = {
             TextButton(onClick = {
                 val somme = lireMontant(montant)
-                if (nom.isNotBlank() && somme != null) {
+                if (nom.isBlank()) {
+                    erreur = "Entrez le nom du compte."
+                } else if (somme == null) {
+                    erreur = "Entrez un solde initial valide."
+                } else {
                     onEnregistrer(nom.trim(), type, somme)
                 }
             }) {

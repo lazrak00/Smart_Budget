@@ -65,6 +65,7 @@ fun FormulaireScreen(estRevenu: Boolean, aModifier: Operation?, onRetour: () -> 
     var description by remember { mutableStateOf(aModifier?.description ?: "") }
     var photoRecu by remember { mutableStateOf(aModifier?.photoRecu) }
     var message by remember { mutableStateOf("") }
+    var estErreur by remember { mutableStateOf(false) }
 
     var cheminPhoto by rememberSaveable { mutableStateOf("") }
 
@@ -90,6 +91,7 @@ fun FormulaireScreen(estRevenu: Boolean, aModifier: Operation?, onRetour: () -> 
             ouvrirCamera()
         } else {
             message = "Permission caméra refusée. Vous pouvez enregistrer la dépense sans photo."
+            estErreur = true
         }
     }
 
@@ -167,7 +169,7 @@ fun FormulaireScreen(estRevenu: Boolean, aModifier: Operation?, onRetour: () -> 
         }
 
         if (message.isNotBlank()) {
-            Text(message, color = MaterialTheme.colorScheme.error)
+            Text(message, color = if (estErreur) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
         }
 
         Button(
@@ -178,8 +180,10 @@ fun FormulaireScreen(estRevenu: Boolean, aModifier: Operation?, onRetour: () -> 
 
                 if (somme == null || somme <= 0 || compte == null || categorie.isEmpty() || date == null) {
                     message = "Vérifiez le montant, la date, le compte et la catégorie."
+                    estErreur = true
                 } else {
                     val id = aModifier?.id ?: 0
+                    estErreur = false
 
                     if (estRevenu) {
                         vm.enregistrerRevenu(Revenu(id, compte, categorie, somme, date, description))
@@ -192,6 +196,7 @@ fun FormulaireScreen(estRevenu: Boolean, aModifier: Operation?, onRetour: () -> 
                         val alertes = vm.budgetsDepasses(depense, depenses, budgets)
                         if (alertes.isNotEmpty()) {
                             message = alertes[0]
+                            estErreur = true
                             envoyerNotificationBudget(context, alertes.joinToString("\n"))
                         }
                     }
