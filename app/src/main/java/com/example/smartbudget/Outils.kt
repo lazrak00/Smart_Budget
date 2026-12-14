@@ -4,15 +4,18 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import com.example.smartbudget.data.Depense
 import com.example.smartbudget.data.Revenu
 import java.io.File
-import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -90,12 +93,26 @@ fun derniersMois(nombre: Int): List<String> {
     return liste
 }
 
-fun sauverPhoto(context: Context, bitmap: Bitmap): String {
-    val fichier = File(context.filesDir, "recu_" + System.currentTimeMillis() + ".jpg")
-    val sortie = FileOutputStream(fichier)
-    bitmap.compress(Bitmap.CompressFormat.JPEG, 90, sortie)
-    sortie.close()
-    return fichier.absolutePath
+fun creerFichierPhoto(context: Context): File {
+    return File(context.filesDir, "recu_" + System.currentTimeMillis() + ".jpg")
+}
+
+fun uriDuFichier(context: Context, fichier: File): Uri {
+    return FileProvider.getUriForFile(context, context.packageName + ".fileprovider", fichier)
+}
+
+fun chargerPhoto(chemin: String): Bitmap? {
+    val options = BitmapFactory.Options()
+    options.inSampleSize = 4
+    return BitmapFactory.decodeFile(chemin, options)
+}
+
+fun partagerCsv(context: Context, fichier: File) {
+    val intent = Intent(Intent.ACTION_SEND)
+    intent.type = "text/csv"
+    intent.putExtra(Intent.EXTRA_STREAM, uriDuFichier(context, fichier))
+    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    context.startActivity(Intent.createChooser(intent, "Partager le fichier CSV"))
 }
 
 fun envoyerNotificationBudget(context: Context, text: String) {

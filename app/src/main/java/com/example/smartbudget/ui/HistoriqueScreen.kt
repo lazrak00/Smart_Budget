@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.smartbudget.Operation
@@ -33,16 +34,19 @@ import com.example.smartbudget.categoriesRevenu
 import com.example.smartbudget.formatDate
 import com.example.smartbudget.formatMontant
 import com.example.smartbudget.lireDate
+import com.example.smartbudget.partagerCsv
 import com.example.smartbudget.listeOperations
 import com.example.smartbudget.viewmodel.OperationViewModel
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoriqueScreen(
     onModifier: (Operation) -> Unit,
-    onExporter: (List<String>, (Int) -> Unit, (String) -> Unit) -> Unit
+    onExporter: (List<String>, (Int) -> Unit, (String, File?) -> Unit) -> Unit
 ) {
     val vm: OperationViewModel = viewModel()
+    val context = LocalContext.current
 
     val comptes by vm.comptes.collectAsState(initial = emptyList())
     val revenus by vm.revenus.collectAsState(initial = emptyList())
@@ -137,7 +141,12 @@ fun HistoriqueScreen(
                         onExporter(
                             vm.lignesCsv(resultats, comptes),
                             { pourcentage -> progressionExport = pourcentage },
-                            { texte -> messageExport = texte }
+                            { texte, fichier ->
+                                messageExport = texte
+                                if (fichier != null) {
+                                    partagerCsv(context, fichier)
+                                }
+                            }
                         )
                     },
                     enabled = resultats.isNotEmpty()

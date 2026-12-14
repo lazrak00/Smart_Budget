@@ -38,4 +38,8 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
         }
         return depensesMois.filter { it.categorie == categorie }.sumOf { it.montant }
     }
+
+    fun depenseDuMois(depenses: List<Depense>, mois: String): Double {
+        return depenses.filter { cleMois(it.date) == mois }.sumOf { it.montant }
+    }
 }

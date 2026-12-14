@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.smartbudget.categoriesDepense
+import com.example.smartbudget.derniersMois
 import com.example.smartbudget.formatMontant
 import com.example.smartbudget.lireMontant
 import com.example.smartbudget.moisActuel
@@ -157,6 +158,31 @@ fun BudgetScreen() {
                 Text("Reste : ${formatMontant(reste)}")
                 if (depenseCategorie > budget.limite) {
                     Text("Budget dépassé !", color = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
+        item {
+            Carte {
+                Text("Évolution du budget global", style = MaterialTheme.typography.titleMedium)
+                for (m in derniersMois(6)) {
+                    val budgetMois = budgets.find { it.mois == m && it.categorie == null }
+                    val depenseMois = vm.depenseDuMois(depenses, m)
+
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(m)
+                        if (budgetMois == null) {
+                            Text(formatMontant(depenseMois) + " / pas de budget", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else if (depenseMois > budgetMois.limite) {
+                            Text(formatMontant(depenseMois) + " / " + formatMontant(budgetMois.limite), color = MaterialTheme.colorScheme.error)
+                        } else {
+                            Text(formatMontant(depenseMois) + " / " + formatMontant(budgetMois.limite))
+                        }
+                    }
+                    if (budgetMois != null) {
+                        var progression = (depenseMois / budgetMois.limite).toFloat()
+                        if (progression > 1f) progression = 1f
+                        LinearProgressIndicator(progress = { progression }, modifier = Modifier.fillMaxWidth())
+                    }
                 }
             }
         }

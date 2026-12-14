@@ -29,9 +29,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.fragment.compose.AndroidFragment
 import com.example.smartbudget.Operation
+import java.io.File
 
 @Composable
-fun NavigationApp(onExporter: (List<String>, (Int) -> Unit, (String) -> Unit) -> Unit) {
+fun NavigationApp(onExporter: (List<String>, (Int) -> Unit, (String, File?) -> Unit) -> Unit) {
     var page by rememberSaveable { mutableStateOf("ACCUEIL") }
     var formulaire by rememberSaveable { mutableStateOf("") }
     var afficherStatistiques by rememberSaveable { mutableStateOf(false) }

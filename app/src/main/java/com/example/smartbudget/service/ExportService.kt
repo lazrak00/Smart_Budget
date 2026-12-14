@@ -20,7 +20,7 @@ class ExportService : Service() {
         return binder
     }
 
-    fun exporterCsv(lignes: List<String>, onProgression: (Int) -> Unit, onFini: (String) -> Unit) {
+    fun exporterCsv(lignes: List<String>, onProgression: (Int) -> Unit, onFini: (String, File?) -> Unit) {
         val handler = Handler(Looper.getMainLooper())
 
         Thread {
@@ -35,9 +35,9 @@ class ExportService : Service() {
                     Thread.sleep(40)
                 }
                 writer.close()
-                handler.post { onFini("CSV enregistré : " + fichier.absolutePath) }
+                handler.post { onFini("CSV enregistré : " + fichier.name, fichier) }
             } catch (e: Exception) {
-                handler.post { onFini("Échec de l'export : " + e.message) }
+                handler.post { onFini("Échec de l'export : " + e.message, null) }
             }
         }.start()
     }
