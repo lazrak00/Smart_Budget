@@ -2,7 +2,6 @@ package com.example.smartbudget.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -26,6 +25,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
@@ -36,13 +36,15 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.smartbudget.Operation
 import com.example.smartbudget.categoriesDepense
 import com.example.smartbudget.categoriesRevenu
+import com.example.smartbudget.chargerPhoto
+import com.example.smartbudget.creerFichierPhoto
 import com.example.smartbudget.data.Depense
 import com.example.smartbudget.data.Revenu
 import com.example.smartbudget.envoyerNotificationBudget
 import com.example.smartbudget.formatDateSaisie
 import com.example.smartbudget.lireDate
 import com.example.smartbudget.lireMontant
-import com.example.smartbudget.sauverPhoto
+import com.example.smartbudget.uriDuFichier
 import com.example.smartbudget.viewmodel.OperationViewModel
 
 @Composable
@@ -64,20 +66,28 @@ fun FormulaireScreen(estRevenu: Boolean, aModifier: Operation?, onRetour: () -> 
     var photoRecu by remember { mutableStateOf(aModifier?.photoRecu) }
     var message by remember { mutableStateOf("") }
 
+    var cheminPhoto by rememberSaveable { mutableStateOf("") }
+
     val imageRecu = remember(photoRecu) {
         val chemin = photoRecu
-        if (chemin != null) BitmapFactory.decodeFile(chemin) else null
+        if (chemin != null) chargerPhoto(chemin) else null
     }
 
-    val lanceurPhoto = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
-        if (bitmap != null) {
-            photoRecu = sauverPhoto(context, bitmap)
+    val lanceurPhoto = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { reussi ->
+        if (reussi) {
+            photoRecu = cheminPhoto
         }
+    }
+
+    val ouvrirCamera = {
+        val fichier = creerFichierPhoto(context)
+        cheminPhoto = fichier.absolutePath
+        lanceurPhoto.launch(uriDuFichier(context, fichier))
     }
 
     val lanceurPermissionCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { accepte ->
         if (accepte) {
-            lanceurPhoto.launch(null)
+            ouvrirCamera()
         } else {
             message = "Permission caméra refusée. Vous pouvez enregistrer la dépense sans photo."
         }
@@ -138,7 +148,7 @@ fun FormulaireScreen(estRevenu: Boolean, aModifier: Operation?, onRetour: () -> 
                 onClick = {
                     val permission = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA)
                     if (permission == PackageManager.PERMISSION_GRANTED) {
-                        lanceurPhoto.launch(null)
+                        ouvrirCamera()
                     } else {
                         lanceurPermissionCamera.launch(Manifest.permission.CAMERA)
                     }

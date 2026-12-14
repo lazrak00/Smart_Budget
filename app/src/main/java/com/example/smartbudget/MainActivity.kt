@@ -43,7 +43,7 @@ class MainActivity : FragmentActivity() {
                     if (service != null) {
                         service.exporterCsv(lignes, onProgression, onFini)
                     } else {
-                        onFini("Le service d'export n'est pas connecté.")
+                        onFini("Le service d'export n'est pas connecté.", null)
                     }
                 })
             }
