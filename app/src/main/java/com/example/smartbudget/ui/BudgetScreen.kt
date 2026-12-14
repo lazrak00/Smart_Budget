@@ -43,6 +43,7 @@ fun BudgetScreen() {
     var montantCategorie by remember { mutableStateOf("") }
     var categorieChoisie by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf("") }
+    var estErreur by remember { mutableStateOf(false) }
 
     val mois = moisActuel()
     val budgetsDuMois = budgets.filter { it.mois == mois }
@@ -51,6 +52,7 @@ fun BudgetScreen() {
 
     val lanceurPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { accepte ->
         message = if (accepte) "Notifications activées." else "Permission de notification refusée."
+        estErreur = !accepte
     }
 
     LazyColumn(
@@ -83,10 +85,12 @@ fun BudgetScreen() {
                     val valeur = lireMontant(montantGlobal)
                     if (valeur == null || valeur <= 0) {
                         message = "Entrez un budget valide."
+                        estErreur = true
                     } else {
                         vm.enregistrerBudget(null, valeur, budgets)
                         montantGlobal = ""
                         message = "Budget global enregistré."
+                        estErreur = false
                     }
                 }) {
                     Text("Enregistrer le budget global")
@@ -112,10 +116,12 @@ fun BudgetScreen() {
                     val valeur = lireMontant(montantCategorie)
                     if (categorieChoisie == null || valeur == null || valeur <= 0) {
                         message = "Choisissez une catégorie et entrez une limite valide."
+                        estErreur = true
                     } else {
                         vm.enregistrerBudget(categorieChoisie, valeur, budgets)
                         montantCategorie = ""
                         message = "Budget de la catégorie enregistré."
+                        estErreur = false
                     }
                 }) {
                     Text("Enregistrer le budget de la catégorie")
@@ -129,6 +135,7 @@ fun BudgetScreen() {
                         lanceurPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                     } else {
                         message = "Les notifications sont déjà autorisées sur cette version d'Android."
+                        estErreur = false
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
@@ -137,7 +144,9 @@ fun BudgetScreen() {
             }
         }
         if (message.isNotBlank()) {
-            item { Text(message, color = MaterialTheme.colorScheme.primary) }
+            item {
+                Text(message, color = if (estErreur) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+            }
         }
         item { Text("Limites enregistrées", style = MaterialTheme.typography.titleMedium) }
         items(budgetsDuMois) { budget ->

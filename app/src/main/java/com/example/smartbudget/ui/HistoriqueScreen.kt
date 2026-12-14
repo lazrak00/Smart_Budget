@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -61,6 +62,7 @@ fun HistoriqueScreen(
 
     var progressionExport by remember { mutableIntStateOf(0) }
     var messageExport by remember { mutableStateOf("Prêt pour l'export.") }
+    var aSupprimer by remember { mutableStateOf<Operation?>(null) }
 
     val categories = categoriesRevenu + categoriesDepense
 
@@ -159,8 +161,28 @@ fun HistoriqueScreen(
             item { Text("Aucune opération ne correspond à ces filtres.") }
         }
         items(resultats) { ligne ->
-            LigneOperation(ligne, onModifier = { onModifier(ligne) }, onSupprimer = { vm.supprimer(ligne) })
+            LigneOperation(ligne, onModifier = { onModifier(ligne) }, onSupprimer = { aSupprimer = ligne })
         }
+    }
+
+    val operationASupprimer = aSupprimer
+    if (operationASupprimer != null) {
+        AlertDialog(
+            onDismissRequest = { aSupprimer = null },
+            title = { Text("Supprimer l'opération ?") },
+            text = { Text("Cette opération de " + formatMontant(operationASupprimer.montant) + " sera supprimée.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.supprimer(operationASupprimer)
+                    aSupprimer = null
+                }) {
+                    Text("Supprimer")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { aSupprimer = null }) { Text("Annuler") }
+            }
+        )
     }
 }
 
