@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.smartbudget.devises
 import com.example.smartbudget.formatDate
@@ -30,6 +31,10 @@ import com.example.smartbudget.viewmodel.ConvertisseurViewModel
 @Composable
 fun ConvertisseurScreen(onRetour: () -> Unit) {
     val vm: ConvertisseurViewModel = viewModel()
+    val resultat by vm.resultat.collectAsStateWithLifecycle()
+    val erreur by vm.erreur.collectAsStateWithLifecycle()
+    val chargement by vm.chargement.collectAsStateWithLifecycle()
+    val historique by vm.historique.collectAsStateWithLifecycle()
 
     var de by remember { mutableStateOf("MAD") }
     var vers by remember { mutableStateOf("EUR") }
@@ -80,27 +85,27 @@ fun ConvertisseurScreen(onRetour: () -> Unit) {
                 }
                 Button(
                     onClick = { vm.convertir(de, vers, montant) },
-                    enabled = !vm.chargement,
+                    enabled = !chargement,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Convertir")
                 }
-                if (vm.chargement) {
+                if (chargement) {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
-                if (vm.erreur.isNotBlank()) {
-                    Text(vm.erreur, color = MaterialTheme.colorScheme.error)
+                if (erreur.isNotBlank()) {
+                    Text(erreur, color = MaterialTheme.colorScheme.error)
                 }
-                val resultat = vm.resultat
-                if (resultat != null) {
+                val conversion = resultat
+                if (conversion != null) {
                     HorizontalDivider()
                     Text("Montant converti", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
-                        String.format("%.2f", resultat.resultat) + " " + resultat.deviseVers,
+                        String.format("%.2f", conversion.resultat) + " " + conversion.deviseVers,
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    Text("Taux : 1 ${resultat.deviseDe} = ${resultat.taux} ${resultat.deviseVers}")
+                    Text("Taux : 1 ${conversion.deviseDe} = ${conversion.taux} ${conversion.deviseVers}")
                 }
             }
         }
@@ -110,10 +115,10 @@ fun ConvertisseurScreen(onRetour: () -> Unit) {
                 TextButton(onClick = { vm.effacerHistorique() }) { Text("Effacer") }
             }
         }
-        if (vm.historique.isEmpty()) {
+        if (historique.isEmpty()) {
             item { Text("Aucune conversion enregistrée.") }
         }
-        items(vm.historique) { element ->
+        items(historique) { element ->
             Carte {
                 Text("${element.montant} ${element.deviseDe} → " + String.format("%.2f", element.resultat) + " ${element.deviseVers}")
                 Text("Taux : ${element.taux}", style = MaterialTheme.typography.bodySmall)

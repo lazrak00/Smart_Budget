@@ -7,52 +7,150 @@ import com.example.smartbudget.Operation
 import com.example.smartbudget.cleMois
 import com.example.smartbudget.data.AppDatabase
 import com.example.smartbudget.data.Budget
+import com.example.smartbudget.data.BudgetRepository
 import com.example.smartbudget.data.Compte
+import com.example.smartbudget.data.CompteRepository
 import com.example.smartbudget.data.Depense
+import com.example.smartbudget.data.DepenseRepository
 import com.example.smartbudget.data.Revenu
+import com.example.smartbudget.data.RevenuRepository
+import com.example.smartbudget.envoyerNotificationBudget
 import com.example.smartbudget.formatDate
 import com.example.smartbudget.formatMontant
+import com.example.smartbudget.lireDate
+import com.example.smartbudget.lireMontant
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class OperationViewModel(application: Application) : AndroidViewModel(application) {
 
     private val db = AppDatabase.getInstance(application)
-    private val revenuDao = db.revenuDao()
-    private val depenseDao = db.depenseDao()
+    private val compteRepository = CompteRepository(db.compteDao())
+    private val revenuRepository = RevenuRepository(db.revenuDao())
+    private val depenseRepository = DepenseRepository(db.depenseDao())
+    private val budgetRepository = BudgetRepository(db.budgetDao())
 
-    val comptes = db.compteDao().obtenirTous()
-    val revenus = revenuDao.obtenirTous()
-    val depenses = depenseDao.obtenirTous()
-    val budgets = db.budgetDao().obtenirTous()
+    val comptes: StateFlow<List<Compte>> = compteRepository.comptes
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val revenus: StateFlow<List<Revenu>> = revenuRepository.revenus
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val depenses: StateFlow<List<Depense>> = depenseRepository.depenses
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val budgets: StateFlow<List<Budget>> = budgetRepository.budgets
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    fun enregistrerRevenu(revenu: Revenu) {
+    private val _message = MutableStateFlow("")
+    val message = _message.asStateFlow()
+
+    private val _estErreur = MutableStateFlow(false)
+    val estErreur = _estErreur.asStateFlow()
+
+    fun enregistrerRevenu(
+        id: Int,
+        compteId: Int?,
+        categorie: String,
+        montantTexte: String,
+        dateTexte: String,
+        description: String
+    ): Boolean {
+        val montant = lireMontant(montantTexte)
+        val date = lireDate(dateTexte)
+        if (montant == null || montant <= 0 || compteId == null || categorie.isBlank() || date == null) {
+            afficherMessage("Vérifiez le montant, la date, le compte et la catégorie.", true)
+            return false
+        }
+
+        val revenu = Revenu(id, compteId, categorie.trim(), montant, date, description)
         viewModelScope.launch {
-            if (revenu.id == 0) {
-                revenuDao.inserer(revenu)
-            } else {
-                revenuDao.modifier(revenu)
+            try {
+                if (id == 0) {
+                    revenuRepository.inserer(revenu)
+                    afficherMessage("Opération enregistrée.", false)
+                } else {
+                    revenuRepository.modifier(revenu)
+                    afficherMessage("Opération modifiée.", false)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                afficherMessage("Échec de l'enregistrement.", true)
             }
         }
+        return true
     }
 
-    fun enregistrerDepense(depense: Depense) {
+    fun enregistrerDepense(
+        id: Int,
+        compteId: Int?,
+        categorie: String,
+        montantTexte: String,
+        dateTexte: String,
+        description: String,
+        photoRecu: String?,
+        depenses: List<Depense>,
+        budgets: List<Budget>
+    ): Boolean {
+        val montant = lireMontant(montantTexte)
+        val date = lireDate(dateTexte)
+        if (montant == null || montant <= 0 || compteId == null || categorie.isBlank() || date == null) {
+            afficherMessage("Vérifiez le montant, la date, le compte et la catégorie.", true)
+            return false
+        }
+
+        val depense = Depense(id, compteId, categorie.trim(), montant, date, description, photoRecu)
+        val alertes = budgetsDepasses(depense, depenses, budgets)
+
         viewModelScope.launch {
-            if (depense.id == 0) {
-                depenseDao.inserer(depense)
-            } else {
-                depenseDao.modifier(depense)
+            try {
+                if (id == 0) {
+                    depenseRepository.inserer(depense)
+                } else {
+                    depenseRepository.modifier(depense)
+                }
+
+                if (alertes.isEmpty()) {
+                    afficherMessage(if (id == 0) "Opération enregistrée." else "Opération modifiée.", false)
+                } else {
+                    afficherMessage(alertes[0], true)
+                    envoyerNotificationBudget(getApplication<Application>(), alertes.joinToString("\n"))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                afficherMessage("Échec de l'enregistrement.", true)
             }
         }
+        return true
     }
 
     fun supprimer(element: Operation) {
         viewModelScope.launch {
-            if (element.type == "REVENU") {
-                revenuDao.supprimer(Revenu(element.id, element.compteId, element.categorie, element.montant, element.date, element.description))
-            } else {
-                depenseDao.supprimer(Depense(element.id, element.compteId, element.categorie, element.montant, element.date, element.description, element.photoRecu))
+            try {
+                if (element.type == "REVENU") {
+                    revenuRepository.supprimer(Revenu(element.id, element.compteId, element.categorie, element.montant, element.date, element.description))
+                } else {
+                    depenseRepository.supprimer(Depense(element.id, element.compteId, element.categorie, element.montant, element.date, element.description, element.photoRecu))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                afficherMessage("Échec de la suppression.", true)
             }
         }
+    }
+
+    fun afficherMessage(texte: String, erreur: Boolean) {
+        _message.value = texte
+        _estErreur.value = erreur
+    }
+
+    fun effacerMessage() {
+        _message.value = ""
     }
 
     fun budgetsDepasses(nouvelleDepense: Depense, depenses: List<Depense>, budgets: List<Budget>): List<String> {

@@ -14,7 +14,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +22,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.smartbudget.derniersMois
 import com.example.smartbudget.formatMontant
@@ -32,8 +32,8 @@ import com.example.smartbudget.viewmodel.StatsViewModel
 @Composable
 fun StatistiquesScreen(onRetour: () -> Unit) {
     val vm: StatsViewModel = viewModel()
-    val revenus by vm.revenus.collectAsState(initial = emptyList())
-    val depenses by vm.depenses.collectAsState(initial = emptyList())
+    val revenus by vm.revenus.collectAsStateWithLifecycle()
+    val depenses by vm.depenses.collectAsStateWithLifecycle()
 
     val mois = moisActuel()
     val totalRevenus = vm.revenusDuMois(revenus, mois)

@@ -18,9 +18,13 @@ interface DeviseApi {
 }
 
 object RetrofitClient {
-    val api: DeviseApi = Retrofit.Builder()
-        .baseUrl("https://api.frankfurter.dev/")
-        .addConverterFactory(GsonConverterFactory.create())
-        .build()
-        .create(DeviseApi::class.java)
+    private const val BASE_URL = "https://api.frankfurter.dev/"
+
+    val api: DeviseApi by lazy {
+        Retrofit.Builder()
+            .baseUrl(BASE_URL)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(DeviseApi::class.java)
+    }
 }

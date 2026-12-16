@@ -18,32 +18,31 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.smartbudget.categoriesDepense
 import com.example.smartbudget.derniersMois
 import com.example.smartbudget.formatMontant
-import com.example.smartbudget.lireMontant
 import com.example.smartbudget.moisActuel
 import com.example.smartbudget.viewmodel.BudgetViewModel
 
 @Composable
 fun BudgetScreen() {
     val vm: BudgetViewModel = viewModel()
-    val budgets by vm.budgets.collectAsState(initial = emptyList())
-    val depenses by vm.depenses.collectAsState(initial = emptyList())
+    val budgets by vm.budgets.collectAsStateWithLifecycle()
+    val depenses by vm.depenses.collectAsStateWithLifecycle()
 
     var montantGlobal by remember { mutableStateOf("") }
     var montantCategorie by remember { mutableStateOf("") }
     var categorieChoisie by remember { mutableStateOf<String?>(null) }
-    var message by remember { mutableStateOf("") }
-    var estErreur by remember { mutableStateOf(false) }
+    val message by vm.message.collectAsStateWithLifecycle()
+    val estErreur by vm.estErreur.collectAsStateWithLifecycle()
 
     val mois = moisActuel()
     val budgetsDuMois = budgets.filter { it.mois == mois }
@@ -51,8 +50,11 @@ fun BudgetScreen() {
     val depense = vm.depense(depenses, null)
 
     val lanceurPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { accepte ->
-        message = if (accepte) "Notifications activées." else "Permission de notification refusée."
-        estErreur = !accepte
+        if (accepte) {
+            vm.afficherMessage("Notifications activées.", false)
+        } else {
+            vm.afficherMessage("Permission de notification refusée.", true)
+        }
     }
 
     LazyColumn(
@@ -82,15 +84,8 @@ fun BudgetScreen() {
                     modifier = Modifier.fillMaxWidth()
                 )
                 Button(onClick = {
-                    val valeur = lireMontant(montantGlobal)
-                    if (valeur == null || valeur <= 0) {
-                        message = "Entrez un budget valide."
-                        estErreur = true
-                    } else {
-                        vm.enregistrerBudget(null, valeur, budgets)
+                    if (vm.enregistrerBudgetGlobal(montantGlobal, budgets)) {
                         montantGlobal = ""
-                        message = "Budget global enregistré."
-                        estErreur = false
                     }
                 }) {
                     Text("Enregistrer le budget global")
@@ -113,15 +108,8 @@ fun BudgetScreen() {
                     modifier = Modifier.fillMaxWidth()
                 )
                 Button(onClick = {
-                    val valeur = lireMontant(montantCategorie)
-                    if (categorieChoisie == null || valeur == null || valeur <= 0) {
-                        message = "Choisissez une catégorie et entrez une limite valide."
-                        estErreur = true
-                    } else {
-                        vm.enregistrerBudget(categorieChoisie, valeur, budgets)
+                    if (vm.enregistrerBudgetCategorie(categorieChoisie, montantCategorie, budgets)) {
                         montantCategorie = ""
-                        message = "Budget de la catégorie enregistré."
-                        estErreur = false
                     }
                 }) {
                     Text("Enregistrer le budget de la catégorie")
@@ -134,8 +122,7 @@ fun BudgetScreen() {
                     if (Build.VERSION.SDK_INT >= 33) {
                         lanceurPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                     } else {
-                        message = "Les notifications sont déjà autorisées sur cette version d'Android."
-                        estErreur = false
+                        vm.afficherMessage("Les notifications sont déjà autorisées sur cette version d'Android.", false)
                     }
                 },
                 modifier = Modifier.fillMaxWidth()

@@ -18,7 +18,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.smartbudget.Operation
 import com.example.smartbudget.categoriesDepense
@@ -49,9 +49,9 @@ fun HistoriqueScreen(
     val vm: OperationViewModel = viewModel()
     val context = LocalContext.current
 
-    val comptes by vm.comptes.collectAsState(initial = emptyList())
-    val revenus by vm.revenus.collectAsState(initial = emptyList())
-    val depenses by vm.depenses.collectAsState(initial = emptyList())
+    val comptes by vm.comptes.collectAsStateWithLifecycle()
+    val revenus by vm.revenus.collectAsStateWithLifecycle()
+    val depenses by vm.depenses.collectAsStateWithLifecycle()
 
     var recherche by remember { mutableStateOf("") }
     var dateDebutTexte by remember { mutableStateOf("") }

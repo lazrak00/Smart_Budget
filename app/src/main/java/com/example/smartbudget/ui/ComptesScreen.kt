@@ -18,18 +18,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.smartbudget.data.Compte
 import com.example.smartbudget.data.CompteAvecOperations
 import com.example.smartbudget.formatMontant
-import com.example.smartbudget.lireMontant
 import com.example.smartbudget.typesCompte
 import com.example.smartbudget.viewmodel.CompteViewModel
 import kotlinx.coroutines.delay
@@ -37,16 +36,19 @@ import kotlinx.coroutines.delay
 @Composable
 fun ComptesScreen() {
     val vm: CompteViewModel = viewModel()
-    val comptes by vm.comptes.collectAsState(initial = emptyList())
+    val comptes by vm.comptes.collectAsStateWithLifecycle()
+    val message by vm.message.collectAsStateWithLifecycle()
+    val estErreur by vm.estErreur.collectAsStateWithLifecycle()
+    val erreurSaisie by vm.erreurSaisie.collectAsStateWithLifecycle()
 
     var afficherDialogue by remember { mutableStateOf(false) }
     var enModification by remember { mutableStateOf<Compte?>(null) }
     var aSupprimer by remember { mutableStateOf<CompteAvecOperations?>(null) }
 
-    LaunchedEffect(vm.message) {
-        if (vm.message.isNotBlank()) {
+    LaunchedEffect(message) {
+        if (message.isNotBlank()) {
             delay(3000)
-            vm.message = ""
+            vm.effacerMessage()
         }
     }
 
@@ -60,17 +62,18 @@ fun ComptesScreen() {
                 TitreEcran("Mes comptes", "Gérez vos comptes")
                 Button(onClick = {
                     enModification = null
+                    vm.effacerErreurSaisie()
                     afficherDialogue = true
                 }) {
                     Text("+ Ajouter")
                 }
             }
         }
-        if (vm.message.isNotBlank()) {
+        if (message.isNotBlank()) {
             item {
                 Text(
-                    vm.message,
-                    color = if (vm.estErreur) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                    message,
+                    color = if (estErreur) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                 )
             }
         }
@@ -89,6 +92,7 @@ fun ComptesScreen() {
                     Column {
                         TextButton(onClick = {
                             enModification = ligne.compte
+                            vm.effacerErreurSaisie()
                             afficherDialogue = true
                         }) {
                             Text("Modifier")
@@ -125,10 +129,12 @@ fun ComptesScreen() {
     if (afficherDialogue) {
         DialogueCompte(
             compte = enModification,
+            erreur = erreurSaisie,
             onFermer = { afficherDialogue = false },
             onEnregistrer = { nom, type, montant ->
-                vm.enregistrer(enModification?.id ?: 0, nom, type, montant)
-                afficherDialogue = false
+                if (vm.enregistrer(enModification?.id ?: 0, nom, type, montant)) {
+                    afficherDialogue = false
+                }
             }
         )
     }
@@ -136,11 +142,10 @@ fun ComptesScreen() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DialogueCompte(compte: Compte?, onFermer: () -> Unit, onEnregistrer: (String, String, Double) -> Unit) {
+fun DialogueCompte(compte: Compte?, erreur: String, onFermer: () -> Unit, onEnregistrer: (String, String, String) -> Unit) {
     var nom by remember { mutableStateOf(compte?.nom ?: "") }
     var type by remember { mutableStateOf(compte?.type ?: "Banque") }
     var montant by remember { mutableStateOf(if (compte == null) "" else compte.soldeInitial.toString()) }
-    var erreur by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onFermer,
@@ -161,16 +166,7 @@ fun DialogueCompte(compte: Compte?, onFermer: () -> Unit, onEnregistrer: (String
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                val somme = lireMontant(montant)
-                if (nom.isBlank()) {
-                    erreur = "Entrez le nom du compte."
-                } else if (somme == null) {
-                    erreur = "Entrez un solde initial valide."
-                } else {
-                    onEnregistrer(nom.trim(), type, somme)
-                }
-            }) {
+            TextButton(onClick = { onEnregistrer(nom, type, montant) }) {
                 Text("Enregistrer")
             }
         },

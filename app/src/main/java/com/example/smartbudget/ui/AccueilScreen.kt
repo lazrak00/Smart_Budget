@@ -15,10 +15,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.smartbudget.cleMois
 import com.example.smartbudget.formatDate
@@ -37,10 +37,10 @@ fun AccueilScreen(
     val compteVm: CompteViewModel = viewModel()
     val vm: OperationViewModel = viewModel()
 
-    val comptes by compteVm.comptes.collectAsState(initial = emptyList())
-    val revenus by vm.revenus.collectAsState(initial = emptyList())
-    val depenses by vm.depenses.collectAsState(initial = emptyList())
-    val budgets by vm.budgets.collectAsState(initial = emptyList())
+    val comptes by compteVm.comptes.collectAsStateWithLifecycle()
+    val revenus by vm.revenus.collectAsStateWithLifecycle()
+    val depenses by vm.depenses.collectAsStateWithLifecycle()
+    val budgets by vm.budgets.collectAsStateWithLifecycle()
 
     val mois = moisActuel()
     val totalRevenus = revenus.filter { cleMois(it.date) == mois }.sumOf { it.montant }

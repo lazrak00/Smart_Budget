@@ -21,7 +21,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,18 +32,14 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.smartbudget.Operation
 import com.example.smartbudget.categoriesDepense
 import com.example.smartbudget.categoriesRevenu
 import com.example.smartbudget.chargerPhoto
 import com.example.smartbudget.creerFichierPhoto
-import com.example.smartbudget.data.Depense
-import com.example.smartbudget.data.Revenu
-import com.example.smartbudget.envoyerNotificationBudget
 import com.example.smartbudget.formatDateSaisie
-import com.example.smartbudget.lireDate
-import com.example.smartbudget.lireMontant
 import com.example.smartbudget.uriDuFichier
 import com.example.smartbudget.viewmodel.OperationViewModel
 
@@ -52,9 +48,9 @@ fun FormulaireScreen(estRevenu: Boolean, aModifier: Operation?, onRetour: () -> 
     val vm: OperationViewModel = viewModel()
     val context = LocalContext.current
 
-    val comptes by vm.comptes.collectAsState(initial = emptyList())
-    val depenses by vm.depenses.collectAsState(initial = emptyList())
-    val budgets by vm.budgets.collectAsState(initial = emptyList())
+    val comptes by vm.comptes.collectAsStateWithLifecycle()
+    val depenses by vm.depenses.collectAsStateWithLifecycle()
+    val budgets by vm.budgets.collectAsStateWithLifecycle()
 
     val categories = if (estRevenu) categoriesRevenu else categoriesDepense
 
@@ -64,8 +60,12 @@ fun FormulaireScreen(estRevenu: Boolean, aModifier: Operation?, onRetour: () -> 
     var dateTexte by remember { mutableStateOf(formatDateSaisie(aModifier?.date ?: System.currentTimeMillis())) }
     var description by remember { mutableStateOf(aModifier?.description ?: "") }
     var photoRecu by remember { mutableStateOf(aModifier?.photoRecu) }
-    var message by remember { mutableStateOf("") }
-    var estErreur by remember { mutableStateOf(false) }
+    val message by vm.message.collectAsStateWithLifecycle()
+    val estErreur by vm.estErreur.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        vm.effacerMessage()
+    }
 
     var cheminPhoto by rememberSaveable { mutableStateOf("") }
 
@@ -90,8 +90,7 @@ fun FormulaireScreen(estRevenu: Boolean, aModifier: Operation?, onRetour: () -> 
         if (accepte) {
             ouvrirCamera()
         } else {
-            message = "Permission caméra refusée. Vous pouvez enregistrer la dépense sans photo."
-            estErreur = true
+            vm.afficherMessage("Permission caméra refusée. Vous pouvez enregistrer la dépense sans photo.", true)
         }
     }
 
@@ -174,38 +173,17 @@ fun FormulaireScreen(estRevenu: Boolean, aModifier: Operation?, onRetour: () -> 
 
         Button(
             onClick = {
-                val somme = lireMontant(montant)
-                val date = lireDate(dateTexte)
-                val compte = compteId
-
-                if (somme == null || somme <= 0 || compte == null || categorie.isEmpty() || date == null) {
-                    message = "Vérifiez le montant, la date, le compte et la catégorie."
-                    estErreur = true
+                val id = aModifier?.id ?: 0
+                val reussi = if (estRevenu) {
+                    vm.enregistrerRevenu(id, compteId, categorie, montant, dateTexte, description)
                 } else {
-                    val id = aModifier?.id ?: 0
-                    estErreur = false
+                    vm.enregistrerDepense(id, compteId, categorie, montant, dateTexte, description, photoRecu, depenses, budgets)
+                }
 
-                    if (estRevenu) {
-                        vm.enregistrerRevenu(Revenu(id, compte, categorie, somme, date, description))
-                        message = if (aModifier == null) "Opération enregistrée." else "Opération modifiée."
-                    } else {
-                        val depense = Depense(id, compte, categorie, somme, date, description, photoRecu)
-                        vm.enregistrerDepense(depense)
-                        message = if (aModifier == null) "Opération enregistrée." else "Opération modifiée."
-
-                        val alertes = vm.budgetsDepasses(depense, depenses, budgets)
-                        if (alertes.isNotEmpty()) {
-                            message = alertes[0]
-                            estErreur = true
-                            envoyerNotificationBudget(context, alertes.joinToString("\n"))
-                        }
-                    }
-
-                    if (aModifier == null) {
-                        montant = ""
-                        description = ""
-                        photoRecu = null
-                    }
+                if (reussi && aModifier == null) {
+                    montant = ""
+                    description = ""
+                    photoRecu = null
                 }
             },
             modifier = Modifier.fillMaxWidth()

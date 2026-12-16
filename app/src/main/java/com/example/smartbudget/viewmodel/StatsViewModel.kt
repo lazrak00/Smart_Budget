@@ -2,17 +2,27 @@ package com.example.smartbudget.viewmodel
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.smartbudget.cleMois
 import com.example.smartbudget.data.AppDatabase
 import com.example.smartbudget.data.Depense
+import com.example.smartbudget.data.DepenseRepository
 import com.example.smartbudget.data.Revenu
+import com.example.smartbudget.data.RevenuRepository
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 
 class StatsViewModel(application: Application) : AndroidViewModel(application) {
 
     private val db = AppDatabase.getInstance(application)
+    private val revenuRepository = RevenuRepository(db.revenuDao())
+    private val depenseRepository = DepenseRepository(db.depenseDao())
 
-    val revenus = db.revenuDao().obtenirTous()
-    val depenses = db.depenseDao().obtenirTous()
+    val revenus: StateFlow<List<Revenu>> = revenuRepository.revenus
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val depenses: StateFlow<List<Depense>> = depenseRepository.depenses
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun revenusDuMois(revenus: List<Revenu>, mois: String): Double {
         return revenus.filter { cleMois(it.date) == mois }.sumOf { it.montant }
