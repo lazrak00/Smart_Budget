@@ -64,13 +64,13 @@ fun HistoriqueScreen(
     var messageExport by remember { mutableStateOf("Prêt pour l'export.") }
     var aSupprimer by remember { mutableStateOf<Operation?>(null) }
 
-    val categories = categoriesRevenu + categoriesDepense
 
     val dateDebut = lireDate(dateDebutTexte) ?: 0L
     val dateFinLue = lireDate(dateFinTexte)
     val dateFin = if (dateFinLue == null) Long.MAX_VALUE else dateFinLue + 86399999L
 
     val toutes = listeOperations(revenus, depenses)
+    val categories = (categoriesRevenu + categoriesDepense + toutes.map { it.categorie }).distinct().filter { it != "Autre" }
     val resultats = vm.filtrer(toutes, recherche, compteChoisi, categorieChoisie, dateDebut, dateFin, tri)
 
     val texteCompte = comptes.find { it.id == compteChoisi }?.nom ?: "Tous les comptes"

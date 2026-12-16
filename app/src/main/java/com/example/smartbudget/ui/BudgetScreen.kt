@@ -41,6 +41,7 @@ fun BudgetScreen() {
     var montantGlobal by remember { mutableStateOf("") }
     var montantCategorie by remember { mutableStateOf("") }
     var categorieChoisie by remember { mutableStateOf<String?>(null) }
+    var categoriePerso by remember { mutableStateOf("") }
     val message by vm.message.collectAsStateWithLifecycle()
     val estErreur by vm.estErreur.collectAsStateWithLifecycle()
 
@@ -48,6 +49,7 @@ fun BudgetScreen() {
     val budgetsDuMois = budgets.filter { it.mois == mois }
     val budgetGlobal = budgetsDuMois.find { it.categorie == null }
     val depense = vm.depense(depenses, null)
+    val choixCategories = (categoriesDepense.filter { it != "Autre" } + depenses.map { it.categorie }).distinct() + "Autre"
 
     val lanceurPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { accepte ->
         if (accepte) {
@@ -98,9 +100,17 @@ fun BudgetScreen() {
                 ChampChoix(
                     label = "Catégorie de dépense",
                     value = categorieChoisie ?: "Choisir une catégorie",
-                    options = categoriesDepense,
-                    onChoix = { index -> categorieChoisie = categoriesDepense[index] }
+                    options = choixCategories,
+                    onChoix = { index -> categorieChoisie = choixCategories[index] }
                 )
+                if (categorieChoisie == "Autre") {
+                    OutlinedTextField(
+                        value = categoriePerso,
+                        onValueChange = { categoriePerso = it },
+                        label = { Text("Nom de la catégorie") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
                 OutlinedTextField(
                     value = montantCategorie,
                     onValueChange = { montantCategorie = it },
@@ -108,7 +118,8 @@ fun BudgetScreen() {
                     modifier = Modifier.fillMaxWidth()
                 )
                 Button(onClick = {
-                    if (vm.enregistrerBudgetCategorie(categorieChoisie, montantCategorie, budgets)) {
+                    val categorieFinale = if (categorieChoisie == "Autre") categoriePerso.trim() else categorieChoisie
+                    if (vm.enregistrerBudgetCategorie(categorieFinale, montantCategorie, budgets)) {
                         montantCategorie = ""
                     }
                 }) {

@@ -21,8 +21,8 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-val categoriesRevenu = listOf("Salaire", "Bourse", "Autre revenu")
-val categoriesDepense = listOf("Alimentation", "Transport", "Logement", "Santé", "Shopping", "Loisirs")
+val categoriesRevenu = listOf("Salaire", "Bourse", "Autre")
+val categoriesDepense = listOf("Alimentation", "Transport", "Logement", "Santé", "Shopping", "Loisirs", "Autre")
 val typesCompte = listOf("Banque", "Espèces", "Épargne")
 val devises = listOf("MAD", "EUR", "USD", "GBP", "CHF", "JPY", "CAD", "AUD", "PLN", "SEK", "NOK")
 

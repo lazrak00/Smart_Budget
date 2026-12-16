@@ -48,7 +48,7 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
 
     fun enregistrerBudgetCategorie(categorie: String?, limiteTexte: String, budgets: List<Budget>): Boolean {
         val limite = lireMontant(limiteTexte)
-        if (categorie == null || limite == null || limite <= 0) {
+        if (categorie.isNullOrBlank() || limite == null || limite <= 0) {
             afficherMessage("Choisissez une catégorie et entrez une limite valide.", true)
             return false
         }

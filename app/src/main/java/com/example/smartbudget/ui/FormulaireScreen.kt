@@ -56,7 +56,9 @@ fun FormulaireScreen(estRevenu: Boolean, aModifier: Operation?, onRetour: () -> 
 
     var montant by remember { mutableStateOf(if (aModifier != null) aModifier.montant.toString() else "") }
     var compteId by remember { mutableStateOf(aModifier?.compteId) }
-    var categorie by remember { mutableStateOf(aModifier?.categorie ?: "") }
+    val categorieConnue = aModifier == null || aModifier.categorie in categories
+    var categorie by remember { mutableStateOf(if (categorieConnue) aModifier?.categorie ?: "" else "Autre") }
+    var categoriePerso by remember { mutableStateOf(if (categorieConnue) "" else aModifier?.categorie ?: "") }
     var dateTexte by remember { mutableStateOf(formatDateSaisie(aModifier?.date ?: System.currentTimeMillis())) }
     var description by remember { mutableStateOf(aModifier?.description ?: "") }
     var photoRecu by remember { mutableStateOf(aModifier?.photoRecu) }
@@ -130,6 +132,15 @@ fun FormulaireScreen(estRevenu: Boolean, aModifier: Operation?, onRetour: () -> 
             onChoix = { index -> categorie = categories[index] }
         )
 
+        if (categorie == "Autre") {
+            OutlinedTextField(
+                value = categoriePerso,
+                onValueChange = { categoriePerso = it },
+                label = { Text("Nom de la catégorie") },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
         OutlinedTextField(
             value = dateTexte,
             onValueChange = { dateTexte = it },
@@ -174,10 +185,11 @@ fun FormulaireScreen(estRevenu: Boolean, aModifier: Operation?, onRetour: () -> 
         Button(
             onClick = {
                 val id = aModifier?.id ?: 0
+                val categorieFinale = if (categorie == "Autre") categoriePerso else categorie
                 val reussi = if (estRevenu) {
-                    vm.enregistrerRevenu(id, compteId, categorie, montant, dateTexte, description)
+                    vm.enregistrerRevenu(id, compteId, categorieFinale, montant, dateTexte, description)
                 } else {
-                    vm.enregistrerDepense(id, compteId, categorie, montant, dateTexte, description, photoRecu, depenses, budgets)
+                    vm.enregistrerDepense(id, compteId, categorieFinale, montant, dateTexte, description, photoRecu, depenses, budgets)
                 }
 
                 if (reussi && aModifier == null) {
