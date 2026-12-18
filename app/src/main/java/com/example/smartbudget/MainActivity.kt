@@ -11,9 +11,11 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
 import com.example.smartbudget.service.ExportService
 import com.example.smartbudget.ui.NavigationApp
 import com.example.smartbudget.ui.SmartBudgetTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : FragmentActivity() {
 
@@ -41,7 +43,14 @@ class MainActivity : FragmentActivity() {
                 NavigationApp(onExporter = { lignes, onProgression, onFini ->
                     val service = exportService
                     if (service != null) {
-                        service.exporterCsv(lignes, onProgression, onFini)
+                        lifecycleScope.launch {
+                            try {
+                                val fichier = service.exporterCsv(lignes, onProgression)
+                                onFini("CSV enregistré : " + fichier.name, fichier)
+                            } catch (e: Exception) {
+                                onFini("Échec de l'export : " + e.message, null)
+                            }
+                        }
                     } else {
                         onFini("Le service d'export n'est pas connecté.", null)
                     }

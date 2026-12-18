@@ -3,9 +3,10 @@ package com.example.smartbudget.service
 import android.app.Service
 import android.content.Intent
 import android.os.Binder
-import android.os.Handler
 import android.os.IBinder
-import android.os.Looper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.io.File
 
 class ExportService : Service() {
@@ -20,25 +21,18 @@ class ExportService : Service() {
         return binder
     }
 
-    fun exporterCsv(lignes: List<String>, onProgression: (Int) -> Unit, onFini: (String, File?) -> Unit) {
-        val handler = Handler(Looper.getMainLooper())
-
-        Thread {
-            try {
-                val fichier = File(getExternalFilesDir(null), "smartbudget_operations.csv")
-                val writer = fichier.bufferedWriter()
-                for (i in lignes.indices) {
-                    writer.write(lignes[i])
-                    writer.newLine()
-                    val pourcentage = (i + 1) * 100 / lignes.size
-                    handler.post { onProgression(pourcentage) }
-                    Thread.sleep(40)
-                }
-                writer.close()
-                handler.post { onFini("CSV enregistré : " + fichier.name, fichier) }
-            } catch (e: Exception) {
-                handler.post { onFini("Échec de l'export : " + e.message, null) }
+    suspend fun exporterCsv(lignes: List<String>, onProgression: (Int) -> Unit): File {
+        return withContext(Dispatchers.IO) {
+            val fichier = File(getExternalFilesDir(null), "smartbudget_operations.csv")
+            val writer = fichier.bufferedWriter()
+            for (i in lignes.indices) {
+                writer.write(lignes[i])
+                writer.newLine()
+                onProgression((i + 1) * 100 / lignes.size)
+                delay(40)
             }
-        }.start()
+            writer.close()
+            fichier
+        }
     }
 }

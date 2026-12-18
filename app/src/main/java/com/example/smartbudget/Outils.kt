@@ -49,7 +49,7 @@ fun listeOperations(revenus: List<Revenu>, depenses: List<Depense>): List<Operat
 }
 
 fun formatMontant(montant: Double): String {
-    return String.format(Locale.getDefault(), "%,.2f DH", montant)
+    return String.format( "%,.2f DH", montant)
 }
 
 fun lireMontant(text: String): Double? {
