@@ -85,7 +85,7 @@ fun StatistiquesScreen(onRetour: () -> Unit) {
                         Canvas(Modifier.size(180.dp)) {
                             var debut = -90f
                             for (i in categories.indices) {
-                                val angle = (categories[i].second / totalDepenses * 360).toFloat()
+                                val angle = (categories[i].total / totalDepenses * 360).toFloat()
                                 drawArc(
                                     color = couleurs[i % couleurs.size],
                                     startAngle = debut,
@@ -99,8 +99,8 @@ fun StatistiquesScreen(onRetour: () -> Unit) {
                     }
                     for (i in categories.indices) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("■ " + categories[i].first, color = couleurs[i % couleurs.size])
-                            Text(formatMontant(categories[i].second))
+                            Text("■ " + categories[i].categorie, color = couleurs[i % couleurs.size])
+                            Text(formatMontant(categories[i].total))
                         }
                     }
                 }

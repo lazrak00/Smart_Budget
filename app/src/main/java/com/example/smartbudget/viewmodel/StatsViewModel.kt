@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 
+data class TotalCategorie(val categorie: String, val total: Double)
+
 class StatsViewModel(application: Application) : AndroidViewModel(application) {
 
     private val db = AppDatabase.getInstance(application)
@@ -32,13 +34,15 @@ class StatsViewModel(application: Application) : AndroidViewModel(application) {
         return depenses.filter { cleMois(it.date) == mois }.sumOf { it.montant }
     }
 
-    fun totauxParCategorie(depenses: List<Depense>, mois: String): List<Pair<String, Double>> {
-        val totaux = mutableMapOf<String, Double>()
-        for (e in depenses) {
-            if (cleMois(e.date) == mois) {
-                totaux[e.categorie] = (totaux[e.categorie] ?: 0.0) + e.montant
-            }
+    fun totauxParCategorie(depenses: List<Depense>, mois: String): List<TotalCategorie> {
+        val depensesMois = depenses.filter { cleMois(it.date) == mois }
+        val categories = depensesMois.map { it.categorie }.distinct()
+
+        val totaux = mutableListOf<TotalCategorie>()
+        for (categorie in categories) {
+            val total = depensesMois.filter { it.categorie == categorie }.sumOf { it.montant }
+            totaux.add(TotalCategorie(categorie, total))
         }
-        return totaux.toList().sortedByDescending { it.second }
+        return totaux.sortedByDescending { it.total }
     }
 }
